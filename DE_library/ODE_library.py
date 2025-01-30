@@ -9,31 +9,39 @@ Library of standard dynamical systems
 
 """
 
-def load_ODE(whichmodel, par=None):
+def load_ODE(model, parameters=None):
     """
-    Load ODE system
+    Load an ODE system and its Jacobian.
 
-    pararameters
+    Parameters
     ----------
-    whichmodel : sting
-        ODE system from ODE_library.py.
-    par : dict, optional
-        pararameters. The default is None.
+    model : str
+        Name of the ODE system defined in ODE_library.py.
+    parameters : dict, optional
+        Parameters for the ODE system. Defaults to None.
 
     Returns
     -------
-    f : Callable
+    f : callable
         ODE function.
-    jac : Callable
-        Jacobian.
+    jac : callable
+        Jacobian of the ODE function.
 
+    Raises
+    ------
+    AttributeError
+        If the specified model name does not exist.
     """
+    try:
+        func = getattr(sys.modules[__name__], f"fun_{model}")
+    except AttributeError:
+        raise AttributeError(f"Model '{model}' not found. Ensure it is defined as 'fun_{model}'.")
 
-    if par == None:
-        f, jac = getattr(sys.modules[__name__], "fun_%s" % whichmodel)()
+    if parameters is None:
+        f, jac = func()
     else:
-        f, jac = getattr(sys.modules[__name__], "fun_%s" % whichmodel)(par)
-                     
+        f, jac = func(parameters)
+
     return f, jac
 
 # =============================================================================
@@ -47,14 +55,14 @@ def fun_saddle_node(par = {'mu': 1}):
         f1 = par['mu'] - x**2
         f2 = -y
         
-        return [f1, f2]
+        return f1, f2
     
     def jac(t, X):
         x, y = X
         df1 = [-2*x, 0.0]
         df2 = [0.0, -1.0]
         
-        return [df1, df2]
+        return df1, df2
     
     return f, jac
     
@@ -67,14 +75,14 @@ def fun_transcritical_pitchfork(par = {'mu': 1}):
         f1 = par['mu']*x - x**2
         f2 = -y
         
-        return [f1, f2]
+        return f1, f2
     
     def jac(t, X):
         x, y = X
         df1 = [par['mu']-2*x, 0.0]
         df2 = [0.0, -1.0]
         
-        return [df1, df2]
+        return df1, df2
     
     return f, jac
     
@@ -87,14 +95,14 @@ def fun_supcritical_pitchfork(par = {'mu': 1}):
         f1 = par['mu']*x - x**3
         f2 = -y
         
-        return [f1, f2]
+        return f1, f2
     
     def jac(t, X):
         x, y = X
         df1 = [par['mu']-3*x**2, 0.0]
         df2 = [0.0, -1.0]
         
-        return [df1, df2]
+        return df1, df2
     
     return f, jac
     
@@ -107,14 +115,14 @@ def fun_subcritical_pitchfork(par = {'mu': 1}):
         f1 = par['mu']*x + x**3
         f2 = -y
         
-        return [f1, f2]
+        return f1, f2
     
     def jac(t, X):
         x, y = X
         df1 = [par['mu']+3*x**2, 0.0]
         df2 = [0.0, -1.0]
         
-        return [df1, df2]
+        return df1, df2
     
     return f, jac
     
@@ -131,14 +139,14 @@ def fun_supcritical_hopf(par = {'mu': 1., 'omega': 1., 'b': 1.}):
         f1 = (par['mu'] - x**2 - y**2)*x - par['omega']*y
         f2 = (par['mu'] - x**2 - y**2)*y + par['omega']*x
         
-        return [f1, f2]
+        return f1, f2
     
     def jac(t, X):
         x, y = X
         df1 = [par['mu'] - 3*x**2 - y**2, -2*x*y - par['omega']]
         df2 = [-2*x*y - par['omega'], par['mu'] - x**2 - 3*y**2]
         
-        return [df1, df2]
+        return df1, df2
     
     return f, jac
     
@@ -152,14 +160,14 @@ def fun_subcritical_hopf(par = {'mu': 1., 'omega': 1., 'b': 1.}):
         f1 = par['mu']*x + x**3 - x**5
         f2 = par['omega'] + par['b']*x**2
         
-        return [f1, f2]
+        return f1, f2
     
     def jac(t, X):
         x, _ = X
         df1 = [par['mu']+3*x**2-5*x**4, 0.0]
         df2 = [2*par['b']*x, 0.0]
         
-        return [df1, df2]
+        return df1, df2
     
     return f, jac
 
@@ -172,14 +180,14 @@ def fun_saddle_node_of_cycles(par = {'mu': -1., 'omega': 1., 'b': 1.}):
         f1 = par['mu']*r + r**3 - r**5
         f2 = par['omega'] + par['b']*r**2
         
-        return [f1, f2]
+        return f1, f2
     
     def jac(t, X):
         r, _ = X
         df1 = [par['mu']+3*r**2-5*r**4, 0.0]
         df2 = [2*par['b']*r, 0.0]
         
-        return [df1, df2]
+        return df1, df2
     
     return f, jac
 
@@ -192,14 +200,14 @@ def fun_infinite_period(par = {'mu'}):
         f1 = r*(1-r**2)
         f2 = par['mu'] - np.sin(theta)
         
-        return [f1, f2]
+        return f1, f2
     
     def jac(t, X):
         r, theta = X
         df1 = [1-r**2 - 2*r, 0.0]
         df2 = [0.0, -np.cos(theta)]
         
-        return [df1, df2]
+        return df1, df2
     
     return f, jac
 
@@ -212,14 +220,14 @@ def fun_homoclinic(par = {'mu'}):
         f1 = y
         f2 = par['mu'] + x - x**2 + x*y
         
-        return [f1, f2]
+        return f1, f2
     
     def jac(t, X):
         x, y = X
         df1 = [0.0, 1.0]
         df2 = [1.0 - 2*x + y, x]
         
-        return [df1, df2]
+        return df1, df2
     
     return f, jac
 
@@ -232,14 +240,14 @@ def fun_vanderpol(par = {'mu': 1.}):
         f1 = y
         f2 = par['mu']*(1-x**2)*y - x
         
-        return [f1, f2]
+        return f1, f2
     
     def jac(t, X):
         x, y = X
         df1 = [0.,                     1.             ]
         df2 = [-2.*par['mu']*x*y - 1., -par['mu']*x**2]
         
-        return [df1, df2]
+        return df1, df2
 
     return f, jac
 
@@ -253,7 +261,7 @@ def fun_duffing(par = {'alpha': 1., 'beta': 1., 'gamma': .1, 'delta': 2., 'omega
         f2 = (-par['delta']*y - par['alpha']*x - par['beta']*x**3 + par['gamma']*np.cos(z))/par['tau']
         f3 = par['omega']
         
-        return [f1, f2, f3]
+        return f1, f2, f3
     
     def jac(t, X):
         x, y, z = X
@@ -263,7 +271,7 @@ def fun_duffing(par = {'alpha': 1., 'beta': 1., 'gamma': .1, 'delta': 2., 'omega
                 -par['gamma']*np.sin(z)/par['tau']]
         df3 = [0., 0., 0.]
 
-        return [df1, df2, df3]
+        return df1, df2, df3
 
     return f, jac
 
@@ -276,14 +284,14 @@ def brusselator(par = {'a': 1.0, 'b': 1.0}):
         f1 = 1 - (par['b']+1)*x - par['a']*x**2*y
         f2 = par['b']*x + par['a']*x**2*y
         
-        return [f1, f2]
+        return f1, f2
     
     def jac(t, X):
         x, y = X
         df1 = [-(par['b']+1)*x - 2*par['a']*x*y, - par['a']*x**2]
         df2 = [par['b'] + 2*par['a']*x*y, par['a']*x**2]
 
-        return [df1, df2]
+        return df1, df2
 
     return f, jac
 
@@ -299,14 +307,14 @@ def fun_bogdanov_takens(par = {'beta1': -0.1, 'beta2': 0}):
         f1 = y
         f2 = par['beta1'] + par['beta2']*x + x**2 - x*y
         
-        return [f1, f2]
+        return f1, f2
     
     def jac(t, X):
         x, y = X
         df1 = [0., 1.]
         df2 = [par['beta2'] + 2*x - y, -x]
 
-        return [df1, df2]
+        return df1, df2
 
     return f, jac
         
@@ -322,14 +330,14 @@ def fun_double_pendulum(par = {'b': 0.05, 'g': 9.81, 'l': 1.0, 'm': 1.0}):
         f1 = y
         f2 = -(par['b']/par['m'])*y - par['g']*np.sin(x)
         
-        return [f1, f2]
+        return f1, f2
     
     def jac(t, X):
         x, y = X
         df1 = [0.0, 1.0]
         df2 = [-par['g']*np.cos(x), -par['b']/par['m']]
               
-        return [df1, df2]
+        return df1, df2
     
     return f, jac
 
@@ -343,7 +351,7 @@ def fun_lorenz(par = {'sigma': 10.0, 'beta': 8/3.0, 'rho': 28.0, 'tau': 1.0}):
         f2 = (x*(par['rho'] - z) - y)/par['tau']
         f3 = (x*y - par['beta']*z)/par['tau']
         
-        return [f1, f2, f3]
+        return f1, f2, f3
     
     def jac(t, X):
         x, y, z = X
@@ -351,7 +359,7 @@ def fun_lorenz(par = {'sigma': 10.0, 'beta': 8/3.0, 'rho': 28.0, 'tau': 1.0}):
         df2 = [(par['rho'] - z)/par['tau'], -1./par['tau'], -x/par['tau']]
         df3 = [y/par['tau'], x/par['tau'], -par['beta']/par['tau']]
         
-        return [df1, df2, df3]
+        return df1, df2, df3
                 
     return f, jac            
     
@@ -365,7 +373,7 @@ def fun_rossler(par = {'a': 0.15, 'b': 0.2, 'c': 10.0}):
         f2 = x + par['a']*y
         f3 = par['b'] + z * (x - par['c'])
         
-        return [f1, f2, f3]
+        return f1, f2, f3
     
     def jac(t, X):
         x, y, z = X
@@ -373,7 +381,7 @@ def fun_rossler(par = {'a': 0.15, 'b': 0.2, 'c': 10.0}):
         df2 = [1,   par['a'],  0.]
         df3 = [z,       0.,  x ]
         
-        return [df1, df2, df3]
+        return df1, df2, df3
 
     return f, jac
 
@@ -387,14 +395,14 @@ def fun_oscillations_on_torus(par = {'omega1','omega2','K1','K2'}):
         f1 = par['omega1'] + par['K1']*np.sin(t2-t1)
         f2 = par['omega2'] + par['K2']*np.sin(t1-t2)
         
-        return [f1, f2]
+        return f1, f2
     
     def jac(t, X):
         t1, t2 = X
         df1 = [-par['K1']*np.cos(t2-t1)*t1, par['K1']*np.cos(t2-t1)*t2]
         df2 = [par['K2']*np.cos(t1-t2)*t1, -par['K2']*np.cos(t1-t2)*t2]
 
-        return [df1, df2]
+        return df1, df2
 
     return f, jac
 
@@ -476,7 +484,7 @@ def fun_cdc2_cyclin(par = {'a1':1,'a2':1,'b1':200,'b2':10,'K1':30,'K2':1,'gamma1
         f3 =  par['a2']*y2 - (par['b2']*y1*x1**par['gamma2'])/(par['K2']+x1**par['gamma2'])
         f4 = -par['a2']*y2 + (par['b2']*y1*x1**par['gamma2'])/(par['K2']+x1**par['gamma2'])
         
-        return [f1, f2, f3, f4]
+        return f1, f2, f3, f4
 
     return f, None
 
@@ -489,6 +497,6 @@ def fun_cdc2_cyclin_reduced(par = {'a1':1,'a2':1,'b1':200,'b2':10,'K1':30,'K2':1
         f1 =  par['a1']*(1-x1) - (par['b1']*x1*(par['nu']*y1)**par['gamma1'])/(par['K1']+(par['nu']*y1)**par['gamma1'])
         f2 =  par['a2']*(1-y1) - (par['b2']*y1*x1**par['gamma2'])/(par['K2']+x1**par['gamma2'])
         
-        return [f1, f2]
+        return f1, f2
 
     return f, None

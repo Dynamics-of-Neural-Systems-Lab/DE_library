@@ -166,16 +166,19 @@ def trajectories(X,
     return ax
 
 
-def phase_portrait(whichmodel, X0_range, n=100, par=None, ax=None, plot_pars={}):
+def phase_portrait(whichmodel, X0_range, n=100, parameters=None, ax=None, plot_pars={}):
     
     if ax is None:
         _, ax = create_axis(2)
     
-    pos, vel = simulate_phase_portrait(whichmodel, X0_range, par = par)
-    vel /= vel.max()
-    ax.streamplot(pos[0], pos[1], vel[0], vel[1], zorder=1, **plot_pars)
-    norm_field = np.sqrt(vel[0] ** 2 + vel[1] ** 2)
-    mappable = ax.pcolor(pos[0], pos[1], norm_field, zorder=0, alpha=0.2, snap=True)
+    X, Y, U, V = simulate_phase_portrait(whichmodel, X0_range, parameters = parameters)
+    norm_factor = max(np.max(U), np.max(V))
+    U /= norm_factor
+    V /= norm_factor
+    
+    ax.streamplot(X, Y, U, V, zorder=1, **plot_pars)
+    norm_field = np.sqrt(U ** 2 + V ** 2)
+    mappable = ax.pcolor(X, Y, norm_field, zorder=0, alpha=0.2, snap=True)
     
     return ax, mappable
 
