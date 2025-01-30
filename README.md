@@ -7,7 +7,7 @@ Library of ODEs and corresponding solvers.
 Install by running inside the main folder
 
 ```
-pip install . -e
+pip install -e .
 ```
 
 ## Contents
