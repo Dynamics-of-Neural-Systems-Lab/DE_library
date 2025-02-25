@@ -184,7 +184,7 @@ def fun_saddle_node_of_cycles(par = {'mu': -1., 'omega': 1., 'b': 1.}):
     
     def jac(t, X):
         r, _ = X
-        df1 = [par['mu']+3*r**2-5*r**4, 0.0]
+        df1 = [par['mu'] + 3*r**2 - 5*r**4, 0.0]
         df2 = [2*par['b']*r, 0.0]
         
         return df1, df2
@@ -213,7 +213,7 @@ def fun_infinite_period(par = {'mu'}):
 
 
 def fun_homoclinic(par = {'mu'}):
-    """System exhibiting an homoclinicbifurcation at mu=-0.8645"""
+    """System exhibiting an homoclinic bifurcation at mu=-0.8645"""
     
     def f(t, X):
         x, y = X
@@ -231,9 +231,27 @@ def fun_homoclinic(par = {'mu'}):
     
     return f, jac
 
+def fun_pendulum(par = {'b': 0.0, 'g': 9.81, 'l': 1.0, 'm': 1.0}):
+    """Simple damped pendulum without forcing"""
+    
+    def f(t, X):
+        x, y = X
+        f1 = y
+        f2 = -(par['b']/par['m'])*y - par['g']*np.sin(x)
+        
+        return f1, f2
+    
+    def jac(t, X):
+        x, y = X
+        df1 = [0.0, 1.0]
+        df2 = [-par['g']*np.cos(x), -par['b']/par['m']]
+              
+        return df1, df2
+    
+    return f, jac
 
 def fun_vanderpol(par = {'mu': 1.}):
-    """Van der parol oscillator exhibiting a degenerate Hopf bifurcation"""
+    """Van der Pol oscillator exhibiting a degenerate Hopf bifurcation"""
     
     def f(t, X):
         x, y = X
@@ -317,27 +335,63 @@ def fun_bogdanov_takens(par = {'beta1': -0.1, 'beta2': 0}):
         return df1, df2
 
     return f, jac
-        
+
 
 # =============================================================================
 # Chaotic systems in 3D
 # =============================================================================
-def fun_double_pendulum(par = {'b': 0.05, 'g': 9.81, 'l': 1.0, 'm': 1.0}):
+def fun_double_pendulum(par = {'b': 0.05, 'g': 9.81, 'l1': 1.0, 'l2': 1.0, 'm1': 1.0, 'm2': 1.0}):
     """Double pendulum"""
+
+    g, l1, l2, m1, m2, b = par['g'], par['l1'], par['l2'], par['m1'], par['m2'], par['b']
     
     def f(t, X):
-        x, y = X
-        f1 = y
-        f2 = -(par['b']/par['m'])*y - par['g']*np.sin(x)
+        theta1, theta2, w1, w2 = X
         
-        return f1, f2
+        # Common terms
+        delta = theta2 - theta1
+        denom1 = (m1 + m2) * l1 - m2 * l1 * np.cos(delta) ** 2
+        denom2 = (l2 / l1) * denom1
+
+        # Equations of motion
+        f1 = w1
+        f2 = w2
+        f3 = (
+            m2 * l1 * w1**2 * np.sin(delta) * np.cos(delta) +
+            m2 * g * np.sin(theta2) * np.cos(delta) +
+            m2 * l2 * w2**2 * np.sin(delta) -
+            (m1 + m2) * g * np.sin(theta1)
+        ) / denom1 - b * w1
+        
+        f4 = (
+            -l2 / l1 * m2 * l2 * w2**2 * np.sin(delta) * np.cos(delta) +
+            (m1 + m2) * g * np.sin(theta1) * np.cos(delta) -
+            (m1 + m2) * l1 * w1**2 * np.sin(delta) -
+            (m1 + m2) * g * np.sin(theta2)
+        ) / denom2 - b * w2
+        
+        return f1, f2, f3, f4
     
     def jac(t, X):
-        x, y = X
-        df1 = [0.0, 1.0]
-        df2 = [-par['g']*np.cos(x), -par['b']/par['m']]
-              
-        return df1, df2
+        theta1, theta2, w1, w2 = X
+        
+        delta = theta2 - theta1
+        denom1 = (m1 + m2) * l1 - m2 * l1 * np.cos(delta) ** 2
+        denom2 = (l2 / l1) * denom1
+        
+        df1 = [0, 1, 0, 0]
+        df2 = [0, 0, 0, 1]
+        df3 = [(-m2 * g * np.cos(theta2) * np.cos(delta) + (m1 + m2) * g * np.cos(theta1)) / denom1
+            - (-2 * m2 * l1 * np.sin(delta) * np.cos(delta)) * f3 / denom1, 
+              (m2 * g * np.cos(theta2) * np.cos(delta) - m2 * g * np.sin(theta2)) / denom1, 
+              -b,
+              0]
+        df4 = [((m1 + m2) * g * np.cos(theta1) * np.cos(delta) - (m1 + m2) * g * np.sin(theta1)) / denom2, 
+               ((m1 + m2) * g * np.cos(theta1) * np.cos(delta) - (m1 + m2) * g * np.sin(theta2)) / denom2, 
+               0, 
+               -b]
+        
+        return df1, df2, df3, df4
     
     return f, jac
 
