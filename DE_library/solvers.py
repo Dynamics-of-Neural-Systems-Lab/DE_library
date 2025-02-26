@@ -101,14 +101,14 @@ def simulate_phase_portrait(model, X0_range, grid_size=100, sampling_method='uni
     return X, Y, U, V
 
 
-def simulate_trajectories(model, X0_range, t=1, parameters=None, **noise_pars):
+def simulate_trajectories(model, X0_list, t, parameters=None, **noise_pars):
     """
     Compute trajectories from the given initial conditions.
 
     Parameters
     ----------
     Same as in simulate_ODE(), except:
-    X0_range : list(list)
+    X0_list : list(list)
         List of initial conditions.
 
     Returns
@@ -120,9 +120,8 @@ def simulate_trajectories(model, X0_range, t=1, parameters=None, **noise_pars):
 
     """
 
-    print(parameters)
     X_list, Xprime_list = [], []    
-    for initial_conditions in X0_range:
+    for initial_conditions in X0_list:
         X, Xprime = simulate_ODE(model, t, initial_conditions, parameters=parameters, **noise_pars)
         X_list.append(X)
         Xprime_list.append(Xprime)
