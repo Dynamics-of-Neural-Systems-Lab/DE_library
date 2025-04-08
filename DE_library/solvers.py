@@ -95,7 +95,6 @@ def simulate_phase_portrait(model, X0_range, grid_size=100, sampling_method='uni
 
     f, _ = ODE_library.load_ODE(model, parameters=parameters)
     X, Y = sample_2d(grid_size, X0_range, sampling_method, seed=seed)
-    print(np.array(f(0, [X[0,0], Y[0,0]])).shape)
     U, V = np.vectorize(lambda x, y: f(0, [x, y]))(X, Y)
     
     return X, Y, U, V
