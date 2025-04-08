@@ -48,7 +48,7 @@ def load_ODE(model, parameters=None):
 # Codimension 1 bifurcations in 1D
 # =============================================================================
 def fun_saddle_node(par = {'mu': 1}):
-    """parrototypical system exhibiting a saddle node bifurcation at mu=0"""
+    """prototypical system exhibiting a saddle node bifurcation at mu=0"""
     
     def f(t, X):
         x, y = X
