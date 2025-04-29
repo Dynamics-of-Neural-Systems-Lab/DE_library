@@ -117,6 +117,12 @@ def trajectories(X,
     ax : matplotlib axes object.
 
     """
+
+    assert isinstance(X, np.ndarray), 'X must be a numpy array.'
+    assert isinstance(V, np.ndarray), 'V must be a numpy array.'
+    assert X.shape[0] == V.shape[0], 'X and V must have the same number of points.'
+    assert len(X.shape)>1, 'X must be a 2D array.'
+    assert len(V.shape)>1, 'V must be a 2D array.'
             
     dim = X.shape[1]
     assert dim==2 or dim==3, 'Dimension must be 2 or 3.'

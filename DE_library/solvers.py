@@ -7,7 +7,6 @@ from DE_library import ODE_library
 
 __all__ = [
     "solve_ODE",
-    "simulate_ODE",
     "simulate_phase_portrait",
     "simulate_trajectories",
     "add_noise",
@@ -51,30 +50,6 @@ def solve_ODE(f, jac, time_points, initial_conditions, solver='standard'):
     return np.vstack(solution), np.vstack(derivatives)
 
 
-def simulate_ODE(model, time_points, initial_conditions, parameters=None, **noise_pars):
-    """
-    Load ODE functions and simulate the system.
-
-    Parameters:
-        model (str): Name of the ODE model in ODE_library.
-        time_points (array): Time steps for evaluation.
-        initial_conditions (array): Initial conditions of the system.
-        parameters (dict, optional): Parameters for the ODE model.
-        noise_params (dict, optional): Noise parameters.
-
-    Returns:
-        tuple: Solution and its derivatives.
-    """
-    
-    f, jac = ODE_library.load_ODE(model, parameters=parameters)
-    X, Xprime = solve_ODE(f, jac, time_points, initial_conditions)
-
-    if noise_pars != {}:
-        X = add_noise(X, **noise_pars)
-        
-    return X, Xprime
-
-
 def simulate_phase_portrait(model, X0_range, grid_size=100, sampling_method='uniform', parameters=None, seed=0, **noise_pars):
     """
     Compute the phase portrait of an ODE system.
@@ -100,15 +75,16 @@ def simulate_phase_portrait(model, X0_range, grid_size=100, sampling_method='uni
     return X, Y, U, V
 
 
-def simulate_trajectories(model, X0_list, t, parameters=None, **noise_pars):
+def simulate_trajectories(model, initial_conditions, time_points, parameters=None, **noise_pars):
     """
     Compute trajectories from the given initial conditions.
 
-    Parameters
-    ----------
-    Same as in simulate_ODE(), except:
-    X0_list : list(list)
-        List of initial conditions.
+    Parameters:
+        model (str): Name of the ODE model in ODE_library.
+        initial_conditions (list(array)):  List of initial conditions.
+        time_points (array): Time steps for evaluation.
+        parameters (dict, optional): Parameters for the ODE model.
+        noise_params (dict, optional): Noise parameters.
 
     Returns
     -------
@@ -119,9 +95,17 @@ def simulate_trajectories(model, X0_list, t, parameters=None, **noise_pars):
 
     """
 
+    assert isinstance(initial_conditions, list), 'Initial conditions should be a list of arrays.'
+
+    f, jac = ODE_library.load_ODE(model, parameters=parameters)
+
     X_list, Xprime_list = [], []    
-    for initial_conditions in X0_list:
-        X, Xprime = simulate_ODE(model, t, initial_conditions, parameters=parameters, **noise_pars)
+    for ic in initial_conditions:
+        X, Xprime = solve_ODE(f, jac, time_points, ic, solver='standard')
+
+        if noise_pars != {}:
+            X = add_noise(X, **noise_pars)
+
         X_list.append(X)
         Xprime_list.append(Xprime)
     
