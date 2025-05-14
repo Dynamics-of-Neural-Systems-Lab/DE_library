@@ -302,7 +302,7 @@ def fun_duffing(par = {'alpha': 1., 'beta': 1., 'gamma': .1, 'delta': 2., 'omega
     return f, jac
 
 
-def brusselator(par = {'a': 1.0, 'b': 1.0}):
+def fun_brusselator(par = {'a': 1.0, 'b': 1.0}):
     """Brusselator"""
     
     def f(t, X):
@@ -325,7 +325,7 @@ def brusselator(par = {'a': 1.0, 'b': 1.0}):
 # =============================================================================
 # Codimension 2 bifurcation in 2D
 # =============================================================================
-def fun_bogdanov_takens(par = {'beta1': -0.1, 'beta2': 0}):
+def fun_bogdanov_takens(par = {'beta1': -0.1, 'beta2': 0.0}):
     """Bogdanov-Takens system"""
     
     def f(t, X):
@@ -386,6 +386,13 @@ def fun_double_pendulum(par = {'b': 0.05, 'g': 9.81, 'l1': 1.0, 'l2': 1.0, 'm1':
         delta = theta2 - theta1
         denom1 = (m1 + m2) * l1 - m2 * l1 * np.cos(delta) ** 2
         denom2 = (l2 / l1) * denom1
+        # Recompute f3 for use in the Jacobian
+        f3 = (
+            m2 * l1 * w1**2 * np.sin(delta) * np.cos(delta) +
+            m2 * g * np.sin(theta2) * np.cos(delta) +
+            m2 * l2 * w2**2 * np.sin(delta) -
+            (m1 + m2) * g * np.sin(theta1)
+        ) / denom1 - b * w1
         
         df1 = [0, 1, 0, 0]
         df2 = [0, 0, 0, 1]
@@ -450,7 +457,10 @@ def fun_rossler(par = {'a': 0.15, 'b': 0.2, 'c': 10.0}):
 # =============================================================================
 # Higher dimensional oscillators
 # =============================================================================
-def fun_oscillations_on_torus(par = {'omega1','omega2','K1','K2'}):
+def fun_oscillations_on_torus(par = {'omega1': 2.,
+                                     'omega2': 4. ,
+                                     'K1': 0.5,
+                                     'K2': 0.2}):
     """Two-component Kuramoto model"""
     def f(t, X):
         t1, t2 = X
@@ -479,6 +489,10 @@ def fun_kuramoto(par = {'W': np.array([28, 19, 11, 9, 2, 4]),
                  ):
     """Kuramoto oscillator 
     d/dt(\theta_i) + \sum_j K_ij sin(\theta_j-\theta_i)
+
+    Given the presetup, the system is a 6D Kuramoto model with 6 oscillators.
+    The coupling matrix is given by K, and the natural frequencies are given by W.
+    To get a n-dimensional Kuramoto model, set W to a n-dimensional vector and K to a n x n matrix.
     """
     
     def f(t, X):
