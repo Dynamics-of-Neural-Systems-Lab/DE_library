@@ -132,7 +132,7 @@ def trajectories(X,
             
     c = set_colors(node_feature)[0]
     if alpha is not None:
-        al=np.ones(len(X))*alpha
+        al=alpha
     elif len(c)>1 and not isinstance(c, str):
         al=np.abs(node_feature)/np.max(np.abs(node_feature))
     else:
