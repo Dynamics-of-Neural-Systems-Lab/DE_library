@@ -576,3 +576,48 @@ def fun_cdc2_cyclin_reduced(par = {'a1':1,'a2':1,'b1':200,'b2':10,'K1':30,'K2':1
         return f1, f2
 
     return f, None
+
+
+
+
+def fun_izhikevich(par = {'a': 0.02,
+                            'b': 0.2,
+                            'c': -65., 
+                            'd': 8.,
+                            'I': 0.}):
+    """Izhikevich neuron model with constant input I"""
+
+
+    """
+    Note: The Izhikevich model is a simplified model of spiking neurons.
+    The standard solvers don't natively handle spike resets.
+    The reset function is provided to handle the spike reset condition.
+
+    Options:
+    - Find a solver that can handle events (e.g., scipy.integrate.solve_ivp with events) and loop the integration
+    after each spike.
+    - Use brian2 or similar libraries that are designed for spiking neuron models. docs: brian2.readthedocs.io
+    """
+    
+    def f(t, X):
+        v, u = X
+        f1 = 0.04*v**2 + 5*v + 140 - u + par['I']
+        f2 = par['a']*(par['b']*v - u)
+        
+        return f1, f2
+    
+    def jac(t, X):
+        v, u = X
+        df1 = [0.08*v + 5, -1]
+        df2 = [par['a']*par['b'], -par['a']]
+        
+        return df1, df2
+    
+    def reset(X):
+        v, u = X
+        if v >= 30:
+            v = par['c']
+            u = u + par['d']
+        return v, u
+    
+    return f, jac, reset
