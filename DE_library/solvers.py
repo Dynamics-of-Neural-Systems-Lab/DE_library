@@ -95,21 +95,77 @@ def simulate_trajectories(model, initial_conditions, time_points, parameters=Non
 
     """
 
-    assert isinstance(initial_conditions, list), 'Initial conditions should be a list of arrays.'
+    #For continuous ODEs
+    if not model.endswith('brian2'):
 
-    f, jac = ODE_library.load_ODE(model, parameters=parameters)
+        assert isinstance(initial_conditions, list), 'Initial conditions should be a list of arrays.'
 
-    X_list, Xprime_list = [], []    
-    for ic in initial_conditions:
-        X, Xprime = solve_ODE(f, jac, time_points, ic, solver='standard')
+        f, jac = ODE_library.load_ODE(model, parameters=parameters)
 
-        if noise_pars != {}:
-            X = add_noise(X, **noise_pars)
+        X_list, Xprime_list = [], []    
+        for ic in initial_conditions:
+            X, Xprime = solve_ODE(f, jac, time_points, ic, solver='standard')
 
-        X_list.append(X)
-        Xprime_list.append(Xprime)
+            if noise_pars != {}:
+                X = add_noise(X, **noise_pars)
+
+            X_list.append(X)
+            Xprime_list.append(Xprime)
+        
+        return X_list, Xprime_list
     
-    return X_list, Xprime_list
+
+
+    else:
+        #For spiking neuron models
+
+
+        assert isinstance(initial_conditions, list), 'Initial conditions should be a list of arrays.'
+
+        import brian2 as b2
+
+        
+        X_list, Xprime_list = [], []
+
+        time_horizon = int(len(time_points)/10) #The standard delta t is 0.1ms, so we take the desired amount of tsteps and divide by 10 to get the time horizon
+
+        #Load eqs and parameters instead of f and jac
+        eqs, reset, threshold, params =  ODE_library.load_ODE_brian2(model, parameters=parameters)
+
+        for ic in initial_conditions:
+            G = b2.NeuronGroup(1, eqs, threshold=threshold, reset=reset, method='rk4')
+
+            G.set_states(params)
+
+            # Set initial state variables from ic (assuming ic = [v, u])
+            G.v = np.array(ic[0])
+            G.u = np.array(ic[1])
+
+
+            # Setup monitoring
+            spike_mon = b2.SpikeMonitor(G)
+            state_mon = b2.StateMonitor(G, ['v', 'u'], record=True)
+
+            # Run simulation
+            b2.run(time_horizon*b2.ms)
+
+            # Get the results
+            X = np.array([state_mon.v[0], state_mon.u[0]])
+            Xprime = np.array([np.gradient(state_mon.v[0], state_mon.t), np.gradient(state_mon.u[0], state_mon.t)])
+
+
+            if noise_pars != {}:
+                X = add_noise(X, **noise_pars)
+
+            X_list.append(X)
+            Xprime_list.append(Xprime)
+
+
+        X_list = np.array(X_list).transpose(0,2,1)
+        Xprime_list = np.array(Xprime_list).transpose(0,2,1)
+        return X_list, Xprime_list
+
+
     
 
 def add_noise(X, **noise_pars):

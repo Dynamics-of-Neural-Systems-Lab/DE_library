@@ -52,6 +52,50 @@ def load_ODE(model, parameters=None):
 
     return f, jac
 
+
+
+
+def load_ODE_brian2(model, parameters=None):
+    """
+    Load an ODE system, parameters and reset conditions for use in Brian2.
+
+    Parameters
+    ----------
+    model : str
+        Name of the ODE system defined in ODE_library.py.
+    parameters : dict, optional
+        Parameters for the ODE system. Defaults to None.
+
+    Returns
+    -------
+    eqs : str
+        Equations of the ODE system.
+    reset : str
+        Reset conditions for the ODE system.
+    threshold : str
+        Threshold conditions for the ODE system.
+    par : dict
+        Parameters for the ODE system.
+
+    Raises
+    ------
+    AttributeError
+        If the specified model name does not exist.
+    """
+    
+    try:
+        func = getattr(sys.modules[__name__], f"fun_{model}")
+    except AttributeError:
+        raise AttributeError(f"Model '{model}' not found. Ensure it is defined as 'fun_{model}'.")
+
+    if parameters is None:
+        eqs, reset, threshold, par = func()
+    else:
+        eqs, reset, threshold, par = func(parameters)
+
+    return eqs, reset, threshold, par
+
+
 # =============================================================================
 # Codimension 1 bifurcations in 1D
 # =============================================================================
@@ -620,4 +664,36 @@ def fun_izhikevich(par = {'a': 0.02,
             u = u + par['d']
         return v, u
     
-    return f, jac, reset
+    # Note: The reset function is not used in the standard ODE solvers.
+    # It is provided for completeness and can be used in custom solvers or simulations that handle events.
+    return f, jac
+
+
+
+
+
+def fun_izhikevich_brian2 (par = {'a': 0.02,
+                            'b': 0.2,
+                            'c': -65., 
+                            'd': 8.,
+                            'I': 10.}):
+    """Izhikevich neuron model with constant input I
+        Format to use in brian2"""
+
+    eqs = '''
+        dv/dt = (0.04*v**2 + 5*v + 140 - u + I)/ms : 1
+        du/dt = a*(b*v - u)/ms : 1
+        I : 1
+        a : 1
+        b : 1
+        c : 1
+        d : 1'''
+    
+    reset = '''
+        v=c;
+        u+=d
+        '''
+    
+    threshold = 'v > 30'
+
+    return eqs, reset, threshold, par
