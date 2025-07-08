@@ -9,14 +9,14 @@ __all__ = ['delay_embed',
            'dmi', 
            'adfd']
 
-def delay_embed(data: np.array, n_delays: int, delay_interval: int = 1) -> np.array:
+def delay_embed(x: np.array, n_delays: int, delay_interval: int = 1) -> np.array:
     """
     Delay embed a time series or batch of time series.
 
     Parameters
     ----------
-    data : torch.Tensor
-        Input tensor of shape (T, N) or (K, T, N),
+    x : np.ndarray
+        Input array of shape (T, N) or (K, T, N),
         where T = time steps, N = features, and K = trials.
     n_delays : int
         Number of delayed copies.
@@ -25,25 +25,28 @@ def delay_embed(data: np.array, n_delays: int, delay_interval: int = 1) -> np.ar
 
     Returns
     -------
-    torch.Tensor
-        Delay-embedded tensor of shape:
+    np.ndarray
+        Delay-embedded array of shape:
             - (T_eff, N * n_delays) if input was (T, N),
             - (K, T_eff, N * n_delays) if input was (K, T, N),
         where T_eff = T - (n_delays - 1) * delay_interval.
 
     """
-    if data.ndim == 1: # If data is 1D, convert to 2D
-        data = data[:, np.newaxis]
-    assert data.ndim in (2, 3), f"Expected 2D or 3D tensor, got {data.ndim}D."
+    assert x.ndim <= 3, f"Expected 2D or 3D tensor, got {x.ndim}D."
 
-    is_batch = data.ndim == 3
-    T = data.shape[1] if is_batch else data.shape[0]
-    N = data.shape[2] if is_batch else data.shape[1]
+    is_batch = False
+    if x.ndim == 1: # If x is 1D, convert to 2D
+        x = x[:, np.newaxis]
+    elif x.ndim == 3:
+        is_batch = True
+
+    T = x.shape[1] if is_batch else x.shape[0]
+    N = x.shape[2] if is_batch else x.shape[1]
     T_eff = T - (n_delays - 1) * delay_interval
 
     assert T_eff > 0, f"Not enough time steps for {n_delays} delays with interval {delay_interval}."
 
-    out_shape = (data.shape[0], T_eff, N * n_delays) if is_batch else (T_eff, N * n_delays)
+    out_shape = (x.shape[0], T_eff, N * n_delays) if is_batch else (T_eff, N * n_delays)
     embed = np.zeros(out_shape)
 
     for d in range(n_delays):
@@ -52,9 +55,9 @@ def delay_embed(data: np.array, n_delays: int, delay_interval: int = 1) -> np.ar
         idx_out = slice(d * N, (d + 1) * N)
 
         if is_batch:
-            embed[:, :, idx_out] = data[:, start:end, :]
+            embed[:, :, idx_out] = x[:, start:end, :]
         else:
-            embed[:, idx_out] = data[start:end, :]
+            embed[:, idx_out] = x[start:end, :]
 
     return embed
 
