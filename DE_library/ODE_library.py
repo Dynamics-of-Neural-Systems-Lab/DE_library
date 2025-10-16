@@ -14,7 +14,8 @@ __all__ = [
     "fun_vanderpol",
     "fun_lorenz",
     "fun_rossler",
-    "fun_duffing",
+    "fun_duffing_3D",
+    "fun_duffing_2D",
 ]
 
 def load_ODE(model, parameters=None):
@@ -278,7 +279,26 @@ def fun_vanderpol(par = {'mu': 1.}):
     return f, jac
 
 
-def fun_duffing(par = {'alpha': 1., 'beta': 1., 'gamma': .1, 'delta': 2., 'omega': 1., 'tau': 1.}):
+def fun_duffing_2D(par={'alpha': -1.0, 'beta': 1.0, 'delta': 0.2, 'tau': 1.0}):
+    """Unforced Duffing oscillator (double-well potential)"""
+
+    def f(t, X):
+        x, y = X
+        f1 = y / par['tau']
+        f2 = (-par['delta'] * y - par['alpha'] * x - par['beta'] * x**3) / par['tau']
+        return f1, f2
+
+    def jac(t, X):
+        x, y = X
+        df1 = [0.0, 1.0 / par['tau']]
+        df2 = [(-par['alpha'] - 3 * par['beta'] * x**2) / par['tau'],
+                -par['delta'] / par['tau']]
+        return df1, df2
+
+    return f, jac
+
+
+def fun_duffing_3D(par = {'alpha': 1., 'beta': 1., 'gamma': .1, 'delta': 2., 'omega': 1., 'tau': 1.}):
     """Duffing oscillator"""
     
     def f(t, X):
